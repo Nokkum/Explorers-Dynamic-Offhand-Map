@@ -95,6 +95,7 @@
   "explorermap.expansion.fail.on_cooldown": "Wait a moment before expanding again",
   "explorermap.expansion.fail.family_full": "This map cannot be expanded any further",
   "explorermap.expansion.fail.map_locked": "Locked maps cannot be expanded",
+  "explorermap.table.cost": "This map needs %1$s %2$s in the lower slot",
   "explorermap.banner.unnamed": "Name this banner in an anvil to show it on the map",
   "explorermap.banner.outside": "This banner is outside the map",
   "explorermap.banner.locked": "Locked maps cannot be changed",
@@ -122,5 +123,7 @@
   "explorermap.structure.ocean_ruin_cold": "Ocean Ruin",
   "explorermap.structure.ocean_ruin_warm": "Ocean Ruin",
   "explorermap.structure.nether_fossil": "Nether Fossil",
+  "explorermap.structure.ocean_ruin": "Ocean Ruin",
+  "explorermap.structure.map_target": "Map Marker",
   "explorermap.structure.unknown": "Structure"
 }

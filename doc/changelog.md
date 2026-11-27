@@ -1,5 +1,29 @@
 <h1 align="center"> Changelog </h1>
 
+# v2.6.0
+- Added `Items` import and `SPYGLASS_FOV_FACTOR = 0.1` constant.
+- When scoping (first-person + using spyglass), vertical FOV is multiplied by 0.1, narrowing rays to the scope cone.
+- Added `isScoping()` helper.
+- Config: added `MAX_TILES_PER_EXTRA_ITEM = 64`, `tilesPerExtraLockPane` (default 2), `tilesPerExtraCloneMap` (default 4); 0 disables scaling.
+- Config `load()` rewritten to read/clamp all three values and rewrite file when keys are missing; addes `readInt()`.
+- New `AbstractContainerMenuMixin`: cancels refused cartography clicks before, runs payment cleanup after.
+- New `TableCosts`: computes required item count (1 + 1 per N tiles, capped at stack size), refuses underpaid result clicks (pickup/quick-move/throw/swap) with a chat message, deducts extra payment after crafting, handles shift-click bulk crafts.
+- Added lang key `explorermap.table.cost`; registers mixin.
+- New `TableCostsTest`: vanilla cost, rounding-up scaling, zero disables, stack cap.
+- Server tick now calls `MapTargetWaypoints.tick()`.
+- `BannerMapActions` uses new shared `MapTiles.covering()` instead of private `tileCovering()`.
+- New `MapTiles.covering()`: finds family tile covering a position (edge = 64 × scale).
+- Registry: registers 7 new icons (monument, outpost, portal, ship, fortress, treasure, vault).
+- New `MapTargetWaypoints`: every 40 ticks converts map decorations on held maps into structure waypoints at real locations, skipping locked maps, handled targets, and duplicates; broadcasts sync.
+- `StructureIds.normalize()`: folds ruined_portal/shipwreck/ocean_ruin variants.
+- `StructureIds.icon()`: expanded mapping, new icons for many structures.
+- `StructureIds.color()`: adds colors for new structure types.
+- `New StructureIds.fromMapDecoration()`: maps vanilla decoration ids to structure types.
+- `StructureWaypointDetector`: `hasDuplicateWaypoint()` and `uniqueName()` now package-private.
+- Lang: added `ocean_ruin` and `map_target names`.
+- Added 7 waypoint PNG textures.
+- `StructureIdsTest`: updated igloo/unknown expectations; new tests for variant folding, icons, stored names, decoration mapping.
+
 # v2.5.0
 - added `BannerLabels`: reserved banner icon IDs, per-position UUID, lodestone large-label tag, name/icon helpers, 128-per-map limit.
 - added `BannerMapActions`: toggle banner name on/off a map; periodic tick refreshes labels (removes gone/unnamed, updates renamed/lodestone banners); skips locked maps and unloaded chunks.
