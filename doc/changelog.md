@@ -1,5 +1,30 @@
 <h1 align="center"> Changelog </h1>
 
+# v2.7.0
+- Added `ExplorerMapStructureApi`: public entry point for mods to register structure styles, prefix families, hidden structures, and map-decoration→structure mappings.
+- Added Javadoc to `ExplorerMapStructureApi` that data-pack structure tags (`#explorermap:hidden`, etc.) override API registrations.7 u 
+- Added `Look` record (`type`, `nameKey`, `icon`, `color`) and `look(...)` method: a `typeOverride` replaces the whole look.
+- Added `STYLED_TYPES` list of 21 structure types that can be referenced via `explorermap:type/<type>` tags.
+- Added `visibility(namespace, path, overrides)` where hidden wins, then show-underground, then the default.
+- Added `StructureStyle`: immutable record (type, iconId, color, visibility) with a builder, validation, and helpers `of()`/`hidden()`.
+- Added `StructureVisibility`: enum with `SURFACE`, `ANYWHERE`, `HIDDEN`.
+- Added `StructureRef`: simple `(namespace, path)` record.
+- Added `StructureStyles`: thread-safe registry holding exact styles, sorted prefixes, decoration mappings, and known types; includes `find`, `structureForDecoration`, `isKnownType`, and test-only `clear`.
+- Added `StructureApiTest` covering unregistered fallbacks, exact registrations, type borrowing, prefix precedence, hiding, stored-name round-tripping, custom types, decoration mapping, and style validation.
+- `StructureIds`: adds namespace-aware `normalize`, `nameKey`, `icon`, `color`, `visibility`, and `structureForMapDecoration`; `typeOfStoredName` now preserves registered custom types.
+- `StructureWaypointDetector`: resolves structures via namespace+path, skips `HIDDEN`, applies `SURFACE` depth check only when relevant, and uses the new style-aware lookups.
+- `MapTargetWaypoints`: resolves decoration namespace/path, maps decorations to structures via the API, and uses namespace-aware style lookups.
+- Extracted `cap()` helper for truncating types to `MAX_TYPE_LENGTH`; `normalize()` now uses it.
+- Created StructureOverrides.java
+- Record with `hidden`, `showUnderground`, and `type` fields, plus a `NONE` constant.
+- Created StructureTags.java
+- Defines tags `explorermap:hidden`, `explorermap:show_underground`, and `explorermap:type/<type>` for all `STYLED_TYPES`.
+- `of(...)` reads a structure's tags and returns a `StructureOverrides` (first matching type wins; hidden short-circuits).
+- StructureWaypointDetector: Reads tag overrides per structure, uses them for visibility, and builds the waypoint from `StructureIds.look(...)` instead of separate name/type/icon/color lookups.
+- Data-pack overrides take precedence over mod-registered styles.
+- A tag type replaces the entire look (type, name key, icon, color); variants fold like vanilla ids.
+- Every `STYLED_TYPES` entry is unique, normalizes to itself, and has its own icon and color.
+
 # v2.6.0
 - Added `Items` import and `SPYGLASS_FOV_FACTOR = 0.1` constant.
 - When scoping (first-person + using spyglass), vertical FOV is multiplied by 0.1, narrowing rays to the scope cone.
