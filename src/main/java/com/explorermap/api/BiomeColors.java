@@ -49,7 +49,7 @@ public final class BiomeColors {
 
     /** Where the map shows leaves, the biome's own foliage color, shaded the way the map shaded the pixel. */
     public static BiomeColorProvider foliage() {
-        return (world, pos, biome, vanilla) -> recolor(vanilla, MapColor.FOLIAGE.col, biome.value().getFoliageColor());
+        return (world, pos, biome, vanilla) -> recolor(vanilla, MapColor.PLANT.col, biome.value().getFoliageColor());
     }
 
     /** Where the map shows water, the biome's own water color, shaded the way the map shaded the pixel (by depth). */
