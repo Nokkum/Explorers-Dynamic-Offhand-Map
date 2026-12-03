@@ -1,5 +1,28 @@
 <h1 align="center"> Changelog </h1>
 
+# v2.8.0
+- Added `BiomeSampler`: caches biome→provider lookups per sampler pass (using `IdentityHashMap`), so each biome is resolved once, not per pixel; unknown biomes are remembered as `NONE`; built for one pass over a map
+- Added `BiomeColorCache`: per-tile cache storing each pixel's biome-adjusted color alongside the map color it was derived from; `isCurrent(index, mapColor)` / `store(index, mapColor, result)`
+- Added `BiomeColorCacheTest`: 6 unit tests covering: unknown pixels, reuse for same map color, re-resolve on changed map color, pixel independence, "no change" counting as resolved, and map color 0 not being mistaken for unknown
+- Added `BiomeColors`: ready-made biome color providers: `fixed(rgb)`, `blend(rgb, amount)`, `grass()`, `foliage()`, `water()`, `own()` (grass+foliage+water), and `firstOf(...)` to chain providers
+- Added `MapColorMath`: vanilla shade arithmetic: `shadeOf(argb, baseRgb)` detects which of the 4 shades (180/220/255/135) a pixel is, `applyShade(rgb, shade)` shades a color, `blend(from, to, amount)` mixes colors with clamping
+- Added `MapColorMathTest`: tests shade recognition for grass/foliage/water, rejection of other colors, alpha independence, `applyShade` matching vanilla, biome color taking over the original shade, blend amount and clamping
+- Added `PrioritizedRules<S, P>`: thread-safe (`CopyOnWriteArrayList`) registry of scoped rules sorted by priority, then specificity, then registration order; `matching(predicate)` returns applicable providers best-first
+- Added `PrioritizedRulesTest`: tests empty state, priority ordering, specificity ordering, priority overriding scope, later registration winning ties, and scope filtering
+- `ExplorerMapApi`: replaced `HashMap` with `ConcurrentHashMap` and a `long` with an `AtomicLong` (`GENERATION`).
+- `ExplorerMapApi`: added `invalidateBiomeColors()` to bump the generation and force biome colors to be recomputed
+- `ExplorerMapApi`: `colorFor` now delegates to a new `sampler(world)` instead of doing per-call registry lookups
+- `ExplorerMapApi`: Biome color registration: replaced single `Map<Identifier, Provider>` with a `PrioritizedRules<Scope, Provider>` supporting exact biome, biome tag, and namespace scopes.
+- `ExplorerMapApi`: New overloads: `registerBiomeColor(biomeId, priority, provider)`, `registerBiomeColor(tag, ...)`, `registerBiomeColorNamespace(namespace, ...)` (all with optional priority).
+- `ExplorerMapApi`: Scope specificity: exact (2) beats tag (1) beats namespace (0) at equal priority; higher priority wins overall; later registration wins ties.
+- `TileTextureCache`: added `BIOME_RETRY_NANOS` (3s) constant; `biomeColors` cache is cleared when the integration generation changes
+- `TileTextureCache`: tiles rebuild when unresolved biome pixels exist and 3s have passed, to retry as chunks load
+- `TileTextureCache`: rebuild now creates a `BiomeSampler` + `BiomeColorCache` per pass; cached pixels are reused, unchanged map colors skip the sampler
+- `TileTextureCache`: biome lookup only happens when `world.hasChunk(...)`; otherwise the pixel keeps its map color and is counted as unresolved
+- `TileTextureCache`: added fields `biomeColors`, `hasUnresolvedBiomes`, `lastBiomeAttempt`
+- `BiomeColors.recolor`: keeps the map's shade while swapping in the biome's own color; returns empty if the pixel isn't that map color.
+- `BiomeSampler`: now caches a list of applicable providers per biome kind (`chains`) instead of a single provider, and tries them in order until one returns a color.
+
 # v2.7.0
 - Added `ExplorerMapStructureApi`: public entry point for mods to register structure styles, prefix families, hidden structures, and map-decoration→structure mappings.
 - Added Javadoc to `ExplorerMapStructureApi` that data-pack structure tags (`#explorermap:hidden`, etc.) override API registrations.7 u 

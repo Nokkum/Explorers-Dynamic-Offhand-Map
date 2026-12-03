@@ -24,6 +24,7 @@ import java.util.Map;
 public final class TileTextureCache {
 
     private static final int FOG_ARGB = 0xFF0C0C0C;
+    private static final long BIOME_RETRY_NANOS = 3_000_000_000L;
 
     private static final TileTextureCache INSTANCE = new TileTextureCache();
     public static TileTextureCache getInstance() { return INSTANCE; }
@@ -44,8 +45,14 @@ public final class TileTextureCache {
             entries.put(mapId, entry);
         }
 
+        boolean integrationChanged = entry.integrationGeneration != integrationGeneration;
+        if (integrationChanged) entry.biomeColors = null;
+        // Pixels whose chunk was not loaded kept their map color; look again now and then, as chunks come in.
+        boolean retryBiomes = entry.hasUnresolvedBiomes
+                && System.nanoTime() - entry.lastBiomeAttempt > BIOME_RETRY_NANOS;
+
         if (entry.generation != gen || entry.highlightRecent != highlightRecent
-                || entry.integrationGeneration != integrationGeneration) {
+                || integrationChanged || retryBiomes) {
             rebuild(entry, mapState, mapEntry);
             entry.generation = gen;
             entry.highlightRecent = highlightRecent;
@@ -75,9 +82,16 @@ public final class TileTextureCache {
         int scale = mapState.blocksPerPixel();
         int minX = mapState.centerX() - 64 * scale;
         int minZ = mapState.centerZ() - 64 * scale;
-        // Biome colors need a height and biome lookup per pixel, so only do it when something registered one.
-        boolean sampleWorld = world != null && world.dimension().equals(mapState.dimension())
-                && ExplorerMapApi.hasBiomeColors();
+        // Biome colors need a height and biome lookup per pixel, so only do it when something registered one, and
+        // only once per pixel: the results are kept in the tile's cache.
+        BiomeColorCache biomeColors = null;
+        ExplorerMapApi.BiomeSampler sampler = null;
+        if (world != null && world.dimension().equals(mapState.dimension()) && ExplorerMapApi.hasBiomeColors()) {
+            sampler = ExplorerMapApi.sampler(world);
+            if (entry.biomeColors == null) entry.biomeColors = new BiomeColorCache();
+            biomeColors = entry.biomeColors;
+        }
+        int unresolvedBiomes = 0;
         boolean highlight = ExplorerMapConfig.get().highlightRecentDiscoveries;
 
         var tm = Minecraft.getInstance().getTextureManager();
@@ -105,12 +119,22 @@ public final class TileTextureCache {
                 if (discovered) {
                     // getColorFromPackedId returns ARGB (as of 26.3), the same as setPixel() takes.
                     argb = MapColor.getColorFromPackedId(colors[row * 128 + col] & 0xFF);
-                    if (sampleWorld) {
-                        int sampleX = minX + col * scale + scale / 2;
-                        int sampleZ = minZ + row * scale + scale / 2;
-                        int sampleY = surfaceY(world, sampleX, sampleZ);
-                        var sample = new BlockPos(sampleX, sampleY, sampleZ);
-                        argb = ExplorerMapApi.colorFor(world, sample, argb);
+                    if (biomeColors != null) {
+                        if (biomeColors.isCurrent(bit, argb)) {
+                            argb = biomeColors.result(bit);
+                        } else {
+                            int sampleX = minX + col * scale + scale / 2;
+                            int sampleZ = minZ + row * scale + scale / 2;
+                            // The biome is only known where the client has the chunk; otherwise try again later.
+                            if (world.hasChunk(sampleX >> 4, sampleZ >> 4)) {
+                                int sampleY = surfaceY(world, sampleX, sampleZ);
+                                int adjusted = sampler.colorFor(new BlockPos(sampleX, sampleY, sampleZ), argb);
+                                biomeColors.store(bit, argb, adjusted);
+                                argb = adjusted;
+                            } else {
+                                unresolvedBiomes++;
+                            }
+                        }
                     }
                     argb |= 0xFF000000;
                     if (highlight) {
@@ -122,6 +146,9 @@ public final class TileTextureCache {
                 target.setPixel(col, row, argb);
             }
         }
+
+        entry.hasUnresolvedBiomes = unresolvedBiomes > 0;
+        entry.lastBiomeAttempt = System.nanoTime();
 
         if (entry.texture == null) {
             Identifier id = Identifier.fromNamespaceAndPath(ExplorerMapMod.MOD_ID, "tile/" + entry.slot);
@@ -161,6 +188,9 @@ public final class TileTextureCache {
         long generation = Long.MIN_VALUE;
         long integrationGeneration = Long.MIN_VALUE;
         boolean highlightRecent = true;
+        BiomeColorCache biomeColors;
+        boolean hasUnresolvedBiomes;
+        long lastBiomeAttempt;
         DynamicTexture texture;
         Identifier identifier;
 
