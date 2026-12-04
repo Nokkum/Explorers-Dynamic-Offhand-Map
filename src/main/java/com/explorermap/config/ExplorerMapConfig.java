@@ -75,6 +75,9 @@ public class ExplorerMapConfig implements ConfigData {
     public boolean highlightRecentDiscoveries = true;
 
     @ConfigEntry.Gui.Tooltip
+    public boolean fogOnHeldAndFramedMaps = true;
+
+    @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 1, max = 20)
     public int discoveryTickInterval = 3;
 

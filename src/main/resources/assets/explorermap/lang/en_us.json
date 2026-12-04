@@ -50,6 +50,8 @@
   "text.autoconfig.explorermap.option.showCoordinates.tooltip": "Show the player X, Y, and Z coordinates beside the mini-map.",
   "text.autoconfig.explorermap.option.highlightRecentDiscoveries": "Highlight Recent Discoveries",
   "text.autoconfig.explorermap.option.highlightRecentDiscoveries.tooltip": "Make recently observed map pixels brighter than older discoveries.",
+  "text.autoconfig.explorermap.option.fogOnHeldAndFramedMaps": "Fog on Held and Framed Maps",
+  "text.autoconfig.explorermap.option.fogOnHeldAndFramedMaps.tooltip": "Also hide the areas you have not discovered on maps you hold, or see in item frames, as the minimap does. Disable to draw them the way vanilla does.",
   "text.autoconfig.explorermap.option.showGridLines": "Show Grid Lines",
   "text.autoconfig.explorermap.option.showGridLines.tooltip": "Overlay a coordinate grid on the mini-map and full map.",
   "text.autoconfig.explorermap.option.gridSpacing": "Grid Spacing",

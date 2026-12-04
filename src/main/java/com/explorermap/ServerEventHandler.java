@@ -6,6 +6,7 @@ import com.explorermap.data.MapIdentity;
 import com.explorermap.network.ExpansionFamilySync;
 import com.explorermap.network.RejectLog;
 import com.explorermap.network.RequestExpansionPayload;
+import com.explorermap.network.RequestMapFogPayload;
 import com.explorermap.network.TileColorSync;
 import com.explorermap.network.SyncWaypointsPayload;
 import com.explorermap.network.SyncDiscoveryPayload;
@@ -48,6 +49,7 @@ public final class ServerEventHandler {
             RequestExpansionPayload.forgetPlayer(playerId);
             RejectLog.forget(playerId);
             TileColorSync.forget(playerId);
+            RequestMapFogPayload.forgetPlayer(playerId);
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             BannerMapActions.tick(server);

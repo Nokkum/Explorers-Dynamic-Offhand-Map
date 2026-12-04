@@ -59,7 +59,27 @@ public final class TileTextureCache {
             entry.integrationGeneration = integrationGeneration;
         }
 
+        entry.lastUsed = System.nanoTime();
         return entry.identifier;
+    }
+
+    /**
+     * Drops the textures that have not been drawn for a while. Maps in item frames add a texture each, so without this
+     * they would pile up for as long as the game runs; one that is drawn again is simply made anew.
+     */
+    public void sweep(long maxIdleNanos) {
+        var tm = Minecraft.getInstance().getTextureManager();
+        long now = System.nanoTime();
+        var it = entries.values().iterator();
+        while (it.hasNext()) {
+            Entry e = it.next();
+            if (now - e.lastUsed <= maxIdleNanos) continue;
+            if (e.texture != null) {
+                tm.release(e.identifier);
+                e.texture = null;
+            }
+            it.remove();
+        }
     }
 
     public void clearAll() {
@@ -191,6 +211,7 @@ public final class TileTextureCache {
         BiomeColorCache biomeColors;
         boolean hasUnresolvedBiomes;
         long lastBiomeAttempt;
+        long lastUsed = System.nanoTime();
         DynamicTexture texture;
         Identifier identifier;
 

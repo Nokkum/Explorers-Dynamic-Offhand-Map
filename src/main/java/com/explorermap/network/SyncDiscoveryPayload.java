@@ -6,6 +6,7 @@ import com.explorermap.data.ExplorerMapSavedData;
 import com.explorermap.data.MapEntryData;
 import com.explorermap.data.MapIdentity;
 import com.explorermap.data.MapPixels;
+import com.explorermap.hud.MapFog;
 import com.explorermap.lock.MapLocks;
 import com.explorermap.registry.ExplorerMapRegistry;
 import com.explorermap.structure.StructureWaypointDetector;
@@ -190,6 +191,7 @@ public final class SyncDiscoveryPayload {
 
         @Environment(EnvType.CLIENT)
         private static void handleOnClient(Broadcast payload) {
+            MapFog.markKnown(payload.mapId());
             var mapEntry = ClientMapCache.getOrCreate(payload.mapId());
             if (SyncDiscoveryPayload.hasUnacknowledged(payload.mapId(), mapEntry.getDiscoveryGeneration())) {
                 mapEntry.mergeBitmask(payload.bitmask());

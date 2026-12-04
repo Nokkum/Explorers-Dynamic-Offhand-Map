@@ -9,6 +9,7 @@ import com.explorermap.expansion.TileGrid;
 import com.explorermap.gui.CartographyTableScreen;
 import com.explorermap.gui.ExpansionFeedback;
 import com.explorermap.gui.FullMapScreen;
+import com.explorermap.hud.MapFog;
 import com.explorermap.hud.MinimapHud;
 import com.explorermap.hud.TileTextureCache;
 import com.explorermap.interaction.ExplorerMapClientInteractions;
@@ -63,6 +64,7 @@ public class ExplorerMapClient implements ClientModInitializer {
         HudElementRegistry.addLast(ExplorerMapRegistry.id("minimap"), MinimapHud::render);
 
         ClientTickEvents.END_CLIENT_TICK.register(ExplorationEngine::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> MapFog.tick());
 
         KeyMapping.Category category = KeyMapping.Category.register(ExplorerMapRegistry.id("main"));
         OPEN_MAP_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -84,6 +86,7 @@ public class ExplorerMapClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             TileTextureCache.getInstance().clearAll();
             ClientMapCache.clearAll();
+            MapFog.reset();
             SyncDiscoveryPayload.resetUploadState();
             TileGrid.resetReportedWarnings();
             ExpansionFeedback.clear();

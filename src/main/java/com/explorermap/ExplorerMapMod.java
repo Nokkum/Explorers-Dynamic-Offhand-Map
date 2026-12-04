@@ -5,6 +5,7 @@ import com.explorermap.network.DeleteWaypointPayload;
 import com.explorermap.network.ExpansionFailedPayload;
 import com.explorermap.network.GrantExpansionPayload;
 import com.explorermap.network.RequestExpansionPayload;
+import com.explorermap.network.RequestMapFogPayload;
 import com.explorermap.network.SaveWaypointPayload;
 import com.explorermap.network.TileColorSync;
 import com.explorermap.network.SyncDiscoveryPayload;
@@ -50,6 +51,7 @@ public class ExplorerMapMod implements ModInitializer {
         InsertWaypointCapacityPayload.register();
         ShareDiscoveryPayload.register();
         SyncDiscoveryPayload.Upload.register();
+        RequestMapFogPayload.register();
 
         ExplorerMapInteractions.registerCommon();
         ServerEventHandler.register();
