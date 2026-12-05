@@ -3,6 +3,7 @@ package com.explorermap.network;
 import com.explorermap.ExplorerMapMod;
 import com.explorermap.data.ExplorerMapSavedData;
 import com.explorermap.data.MapIdentity;
+import com.explorermap.lock.MapLocks;
 import com.explorermap.registry.ExplorerMapRegistry;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -50,6 +51,8 @@ public record InsertWaypointCapacityPayload(BlockPos tablePos) implements Custom
         if (!ExplorerMapMod.isFilledMap(map)) return;
         MapIdentity mapId = MapIdentity.ofStack(map, player.level());
         if (mapId == null) return;
+        // A locked map shows no waypoints, so a compass would be spent on slots it cannot use.
+        if (MapLocks.isLocked(map, player.level())) return;
 
         int compassSlot = -1;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {

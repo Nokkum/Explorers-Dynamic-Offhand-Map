@@ -3,6 +3,7 @@ package com.explorermap.gui;
 import com.explorermap.ExplorerMapMod;
 import com.explorermap.expansion.ExpansionHandler;
 import com.explorermap.expansion.ExpansionRecord;
+import com.explorermap.lock.MapLocks;
 import com.explorermap.network.ClientNet;
 import com.explorermap.network.InsertWaypointCapacityPayload;
 import com.explorermap.network.RequestExpansionPayload;
@@ -47,6 +48,8 @@ public final class CartographyTableScreen extends Screen {
         var player = minecraft != null ? minecraft.player : null;
         boolean hasMap = player != null && ExplorerMapMod.isFilledMap(player.getItemInHand(InteractionHand.OFF_HAND));
         boolean canExpand = hasMap && ExpansionHandler.canExpand(player, highDetail);
+        // A locked map shows no waypoints, so slots for them and adding one are of no use.
+        boolean locked = hasMap && MapLocks.isLocked(player.getItemInHand(InteractionHand.OFF_HAND), player.level());
 
         int dirWidth = (inner - 3 * GAP) / 4;
         int index = 0;
@@ -63,12 +66,16 @@ public final class CartographyTableScreen extends Screen {
         }
 
         int half = (inner - GAP) / 2;
-        addRenderableWidget(Button.builder(Component.translatable("label.explorermap.insert_compass"),
+        Button insertCompass = Button.builder(Component.translatable("label.explorermap.insert_compass"),
                         button -> ClientNet.send(new InsertWaypointCapacityPayload(tablePos)))
-                .bounds(panelX + MARGIN, panelY + 66, half, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("label.explorermap.waypoint"),
+                .bounds(panelX + MARGIN, panelY + 66, half, 20).build();
+        insertCompass.active = !locked;
+        addRenderableWidget(insertCompass);
+        Button addWaypoint = Button.builder(Component.translatable("label.explorermap.waypoint"),
                         button -> minecraft.gui.setScreen(new WaypointEditScreen(this)))
-                .bounds(panelX + MARGIN + half + GAP, panelY + 66, half, 20).build());
+                .bounds(panelX + MARGIN + half + GAP, panelY + 66, half, 20).build();
+        addWaypoint.active = !locked;
+        addRenderableWidget(addWaypoint);
 
         addRenderableWidget(Button.builder(GuiText.hdToggle(highDetail),
                         button -> {
@@ -90,6 +97,7 @@ public final class CartographyTableScreen extends Screen {
         var player = minecraft != null ? minecraft.player : null;
         if (player == null) return -1;
         int signature = ExplorerMapMod.isFilledMap(player.getItemInHand(InteractionHand.OFF_HAND)) ? 1 : 0;
+        if (MapLocks.isLocked(player.getItemInHand(InteractionHand.OFF_HAND), player.level())) signature |= 1 << 20;
         if (ExpansionHandler.canExpand(player, highDetail)) signature |= 2;
         for (ExpansionRecord.Direction direction : ExpansionRecord.Direction.values()) {
             if (ExpansionHandler.alreadyExpanded(player, direction)) signature |= 4 << direction.ordinal();

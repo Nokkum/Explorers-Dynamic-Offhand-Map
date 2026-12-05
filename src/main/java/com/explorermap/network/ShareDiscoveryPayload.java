@@ -3,6 +3,7 @@ package com.explorermap.network;
 import com.explorermap.ExplorerMapMod;
 import com.explorermap.data.ExplorerMapSavedData;
 import com.explorermap.data.MapIdentity;
+import com.explorermap.lock.MapLocks;
 import com.explorermap.registry.ExplorerMapRegistry;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -40,9 +41,12 @@ public record ShareDiscoveryPayload(MapIdentity mapId, String targetName) implem
 
     private static void handleOnServer(ServerPlayer sender, ShareDiscoveryPayload payload) {
         var offHand = sender.getItemInHand(InteractionHand.OFF_HAND);
+        var mapState = MapIdentity.resolveAndVerify(sender.level().getServer(), payload.mapId());
         if (!ExplorerMapMod.isFilledMap(offHand)
-                || MapIdentity.resolveAndVerify(sender.level().getServer(), payload.mapId()) == null
+                || mapState == null
                 || !payload.mapId().equals(MapIdentity.ofStack(offHand, sender.level()))) return;
+        // A locked map is a fixed copy, so there is no discovery of it to hand on.
+        if (MapLocks.isLocked(mapState)) return;
 
         ServerPlayer target =
                 sender.level().getServer().getPlayerList().getPlayerByName(payload.targetName().trim());

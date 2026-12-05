@@ -120,9 +120,12 @@ public class FullMapScreen extends Screen {
                 tools.add(new Tool(addLabel, font.width(addLabel.getString()) + 12,
                         btn -> minecraft.gui.setScreen(new WaypointEditScreen(this)), true));
             }
-            Component shareLabel = Component.translatable("label.explorermap.share_discovery");
-            tools.add(new Tool(shareLabel, font.width(shareLabel.getString()) + 12,
-                    btn -> minecraft.gui.setScreen(new DiscoveryShareScreen(this, mapId)), true));
+            // A locked map is a fixed copy, so there is no discovery of it to hand on.
+            if (!isLockedMap()) {
+                Component shareLabel = Component.translatable("label.explorermap.share_discovery");
+                tools.add(new Tool(shareLabel, font.width(shareLabel.getString()) + 12,
+                        btn -> minecraft.gui.setScreen(new DiscoveryShareScreen(this, mapId)), true));
+            }
         }
         tools.add(new Tool(Component.literal("X"), 20, btn -> this.onClose(), true));
 

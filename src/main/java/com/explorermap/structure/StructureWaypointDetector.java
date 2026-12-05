@@ -5,6 +5,7 @@ import com.explorermap.api.StructureVisibility;
 import com.explorermap.data.ExplorerMapSavedData;
 import com.explorermap.data.MapEntryData;
 import com.explorermap.data.MapIdentity;
+import com.explorermap.lock.MapLocks;
 import com.explorermap.network.SyncWaypointsPayload;
 import com.explorermap.waypoint.Waypoint;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
@@ -50,6 +51,8 @@ public final class StructureWaypointDetector {
                                       MapItemSavedData mapState,
                                       ExplorerMapSavedData savedData,
                                       Set<Integer> newlyDiscoveredBits) {
+        // A locked map is a fixed copy: it gets no new waypoints, and its structure icons are not shown anyway.
+        if (MapLocks.isLocked(mapState)) return;
         ServerLevel world = server.getLevel(mapState.dimension);
         if (world == null) return;
 
@@ -96,6 +99,7 @@ public final class StructureWaypointDetector {
                                      MapIdentity mapId,
                                      MapItemSavedData mapState,
                                      ExplorerMapSavedData savedData) {
+        if (MapLocks.isLocked(mapState)) return;
         ServerLevel world = server.getLevel(mapState.dimension);
         if (world == null) return;
 
