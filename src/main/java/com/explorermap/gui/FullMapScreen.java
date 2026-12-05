@@ -4,6 +4,7 @@ import com.explorermap.ExplorerMapMod;
 import com.explorermap.data.ClientMapCache;
 import com.explorermap.data.MapEntryData;
 import com.explorermap.data.MapIdentity;
+import com.explorermap.lock.MapLocks;
 import com.explorermap.expansion.ExpansionHandler;
 import com.explorermap.expansion.ExpansionRecord;
 import com.explorermap.expansion.MultiTileCanvas;
@@ -14,6 +15,7 @@ import com.explorermap.network.ClientNet;
 import com.explorermap.network.DeleteWaypointPayload;
 import com.explorermap.network.RequestExpansionPayload;
 import com.explorermap.waypoint.Waypoint;
+import com.explorermap.waypoint.WaypointVisibility;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -70,6 +72,10 @@ public class FullMapScreen extends Screen {
 
     private record Tool(Component label, int width, Button.OnPress press, boolean active) {}
 
+    private boolean isLockedMap() {
+        return mapState != null && MapLocks.isLocked(mapState);
+    }
+
     /** Only the map in the off-hand can be changed: the server authorizes everything against it. */
     private boolean interactive() {
         if (minecraft == null || minecraft.player == null || minecraft.level == null) return false;
@@ -109,9 +115,11 @@ public class FullMapScreen extends Screen {
         tools.add(new Tool(Component.literal("-"), 20, btn -> adjustZoom(-0.25f), true));
         tools.add(new Tool(Component.literal("1:1"), 30, btn -> { zoom = 1f; panX = 0; panY = 0; }, true));
         if (interactive) {
-            Component addLabel = Component.translatable("label.explorermap.add_waypoint");
-            tools.add(new Tool(addLabel, font.width(addLabel.getString()) + 12,
-                    btn -> minecraft.gui.setScreen(new WaypointEditScreen(this)), true));
+            if (!isLockedMap()) {
+                Component addLabel = Component.translatable("label.explorermap.add_waypoint");
+                tools.add(new Tool(addLabel, font.width(addLabel.getString()) + 12,
+                        btn -> minecraft.gui.setScreen(new WaypointEditScreen(this)), true));
+            }
             Component shareLabel = Component.translatable("label.explorermap.share_discovery");
             tools.add(new Tool(shareLabel, font.width(shareLabel.getString()) + 12,
                     btn -> minecraft.gui.setScreen(new DiscoveryShareScreen(this, mapId)), true));
@@ -150,6 +158,7 @@ public class FullMapScreen extends Screen {
     private int signature() {
         if (minecraft == null || minecraft.player == null) return -1;
         int signature = interactive() ? 1 : 0;
+        if (isLockedMap()) signature |= 1 << 20;
         if (ExpansionHandler.canExpand(minecraft.player, hdMode)) signature |= 2;
         if (ExpansionHandler.findNearbyTable(minecraft.player) != null) signature |= 4;
         for (ExpansionRecord.Direction dir : ExpansionRecord.Direction.values()) {
@@ -232,8 +241,10 @@ public class FullMapScreen extends Screen {
                                   int originX, int originY, float zoom) {
         int iconSize = Math.min(16, Math.max(6, (int) (WaypointIconRenderer.MAP_ICON_SIZE * zoom)));
         boolean showLabels = zoom >= 0.75f;
+        boolean locked = isLockedMap();
         for (TileGrid.TileEntry tile : grid.tiles()) {
             for (Waypoint wp : tile.entry().getWaypoints()) {
+                if (!WaypointVisibility.isShownOnMap(wp, locked)) continue;
                 if (!grid.isWorldPositionDiscovered(canvas, wp.worldX(), wp.worldZ())) continue;
                 int cpx = canvas.worldToCanvasX(wp.worldX());
                 int cpz = canvas.worldToCanvasZ(wp.worldZ());
@@ -259,7 +270,7 @@ public class FullMapScreen extends Screen {
         ctx.text(this.font,
                 Component.translatable("explorermap.hud.explored", String.format("%.1f", frac * 100f)),
                 cx + 2, cy + size + 13, 0xFF888888, true);
-        if (interactive() && minecraft.player != null) {
+        if (interactive() && !isLockedMap() && minecraft.player != null) {
             // The same count the server enforces: this player's own waypoints on every tile of the map.
             int owned = 0;
             TileGrid grid = TileGrid.build(mapId, mapState, mapEntry, minecraft.level);
@@ -340,8 +351,10 @@ public class FullMapScreen extends Screen {
         int originY = canvas.defaultScreenOriginY(cy + size / 2, zoom, panY);
 
         final int HIT_RADIUS = 8;
+        boolean locked = isLockedMap();
         for (TileGrid.TileEntry tile : grid.tiles()) {
             for (Waypoint wp : tile.entry().getWaypoints()) {
+                if (!WaypointVisibility.isShownOnMap(wp, locked)) continue;
                 if (!grid.isWorldPositionDiscovered(canvas, wp.worldX(), wp.worldZ())) continue;
                 int cpx = canvas.worldToCanvasX(wp.worldX());
                 int cpz = canvas.worldToCanvasZ(wp.worldZ());

@@ -3,6 +3,7 @@ package com.explorermap.network;
 import com.explorermap.ExplorerMapMod;
 import com.explorermap.data.ExplorerMapSavedData;
 import com.explorermap.data.MapIdentity;
+import com.explorermap.lock.MapLocks;
 import com.explorermap.registry.ExplorerMapRegistry;
 import com.explorermap.waypoint.Waypoint;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -57,6 +58,12 @@ public record SaveWaypointPayload(MapIdentity mapId, Waypoint waypoint) implemen
         }
 
         // From here on the player is authorized for this map, so a rejection also resyncs their view.
+        // A locked map does not show waypoints, so there is nothing to add to it.
+        if (MapLocks.isLocked(mapState)) {
+            SyncWaypointsPayload.sendTo(player, payload.mapId());
+            return;
+        }
+
         double wx = payload.waypoint().worldX();
         double wz = payload.waypoint().worldZ();
 

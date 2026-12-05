@@ -3,6 +3,7 @@ package com.explorermap.network;
 import com.explorermap.ExplorerMapMod;
 import com.explorermap.data.ExplorerMapSavedData;
 import com.explorermap.data.MapIdentity;
+import com.explorermap.lock.MapLocks;
 import com.explorermap.registry.ExplorerMapRegistry;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -51,6 +52,12 @@ public record DeleteWaypointPayload(MapIdentity mapId, UUID waypointId) implemen
         if (mapState == null) {
             RejectLog.warn(player, "DeleteWaypoint: map {} is invalid or not accessible from the held map",
                     payload.mapId());
+            return;
+        }
+
+        // A locked map is a fixed copy, so what it shows (the banner names) is not changed afterwards either.
+        if (MapLocks.isLocked(mapState)) {
+            SyncWaypointsPayload.sendTo(player, payload.mapId());
             return;
         }
 

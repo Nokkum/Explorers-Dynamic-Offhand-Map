@@ -11,6 +11,7 @@ import com.explorermap.expansion.MultiTileCanvas;
 import com.explorermap.expansion.TileGrid;
 import com.explorermap.lock.MapLocks;
 import com.explorermap.waypoint.Waypoint;
+import com.explorermap.waypoint.WaypointVisibility;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -99,9 +100,12 @@ public class MinimapHud {
         int originY  = canvas.hudScreenOriginY(boxY, size);
         float pixSize = tileSize / 128f;
 
+        boolean locked = MapLocks.isLocked(rootState);
+
         ctx.enableScissor(boxX, boxY, boxX + size, boxY + size);
         for (TileGrid.TileEntry tile : grid.tiles()) {
             for (Waypoint wp : tile.entry().getWaypoints()) {
+                if (!WaypointVisibility.isShownOnMap(wp, locked)) continue;
                 if (!grid.isWorldPositionDiscovered(canvas, wp.worldX(), wp.worldZ())) continue;
                 int cpx = canvas.worldToCanvasX(wp.worldX());
                 int cpz = canvas.worldToCanvasZ(wp.worldZ());
