@@ -1,5 +1,40 @@
 <h1 align="center"> Changelog </h1>
 
+# v2.9.0
+- Added `MapFog`: client-side fog for vanilla-drawn maps (held, item frames, tooltips); swaps in the fogged texture when the option is on and the server has the mod
+- Added `FogRequestQueue<K>`: tracks known maps, queues missing ones once, retries after a delay, drains in batches; clock injected for testability
+- Added `MapRendererMixin`: injects into `MapRenderer.extractRenderState` (TAIL) to replace `renderState.texture` with the fogged texture
+- Added `RequestMapFogPayload`: client→server packet listing up to 16 `MapIdentity` IDs; server rate-limits to one request per 4 ticks per player, verifies maps exist, and replies via `SyncDiscoveryPayload.sendTo`
+- Added `FogRequestQueueTest`: tests one-shot requests, known maps never asked, cancel on learn, retry-after-delay, batch limit, and reset
+- Added `WaypointVisibility`: `isShownOnMap(waypoint, mapLocked)` returns false for player/structure waypoints on locked maps, but keeps banner labels visible
+- `CartographyTableScreen`: computes `locked` from the off-hand map; "Insert compass" and "Waypoint" buttons are disabled on locked maps.
+- `CartographyTableScreen.signature()`: locked state folded in (`1 << 20`) so the buttons refresh when it changes.
+- `ExplorerMapMod`: registers `RequestMapFogPayload`
+- `ExplorerMapClient`: registers `MapFog.tick()` on client tick end; calls `MapFog.reset()` on disconnect
+- `ExplorerMapConfig`: new `fogOnHeldAndFramedMaps` boolean (default `true`)
+- `FullMapScreen`: added `isLockedMap()` helper using `MapLocks.isLocked(mapState)`
+- `FullMapScreen`: "Add waypoint" tool is hidden when the map is locked
+- `FullMapScreen`: waypoint count display hidden on locked maps
+- `FullMapScreen`: waypoint rendering and hit-testing both skip waypoints that fail `WaypointVisibility.isShownOnMap(..., locked)`
+- `FullMapScreen.signature()`: locked state folded into the signature (`1 << 20`) so the toolbar rebuilds when it changes
+- `FullMapScreen`: "Share discovery" tool hidden on locked maps.
+- `MapFog.tick()`: drains fog requests every 10 ticks (in `MAX_IDS` batches), retries silent requests after 30s, and sweeps idle textures every 200 ticks
+- `MapFog.reset()`: clears the queue and tick counter, called on disconnect
+- `MapFog.markKnown()`: marks a map as having received discovery data; called from `SyncDiscoveryPayload` client handler
+- `MinimapHud`: computes `locked = MapLocks.isLocked(rootState)` and skips non-visible waypoints when rendering
+
+- `DeleteWaypointPayload` (server): rejects deletes on locked maps, resyncing waypoints to the player instead
+- `InsertWaypointCapacityPayload` (server): ignores requests on locked maps so no compass is spent.
+- `SaveWaypointPayload` (server): rejects adding waypoints on locked maps, resyncing waypoints to the player instead.
+- `ShareDiscoveryPayload `(server): resolves map state once; rejects sharing on locked maps (nothing to hand on).
+
+- `en_us.json`: added config label and tooltip for `fogOnHeldAndFramedMaps`
+- ` explorermap.mixins.json`: added a client mixin list containing `MapRendererMixin`
+- `RequestMapFogPayload.register()` / `forgetPlayer()`: payload registration and cleanup on player leave
+- `ServerEventHandler`: calls `RequestMapFogPayload.forgetPlayer(playerId)` on disconnect
+- `StructureWaypointDetector`: both detection entry points return early on locked maps, so no new waypoints or structure icons are added.
+- `TileTextureCache`: entries now track `lastUsed` (nanos); added `sweep(maxIdleNanos)` to release textures idle for 60s
+
 # v2.8.0
 - Added `BiomeSampler`: caches biome→provider lookups per sampler pass (using `IdentityHashMap`), so each biome is resolved once, not per pixel; unknown biomes are remembered as `NONE`; built for one pass over a map
 - Added `BiomeColorCache`: per-tile cache storing each pixel's biome-adjusted color alongside the map color it was derived from; `isCurrent(index, mapColor)` / `store(index, mapColor, result)`
