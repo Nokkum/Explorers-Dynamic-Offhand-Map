@@ -1,5 +1,6 @@
 package com.explorermap.mixin;
 
+import com.explorermap.HookGuard;
 import com.explorermap.table.TableCosts;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -17,12 +18,16 @@ public abstract class AbstractContainerMenuMixin {
     @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
     private void explorermap$beforeClick(int slotId, int button, ContainerInput input, Player player,
                                          CallbackInfo ci) {
-        if (TableCosts.refuses((AbstractContainerMenu) (Object) this, slotId, input, player)) ci.cancel();
+        AbstractContainerMenu menu = (AbstractContainerMenu) (Object) this;
+        if (HookGuard.test("AbstractContainerMenu.clicked (before)", () -> TableCosts.refuses(menu, slotId, input, player))) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "clicked", at = @At("RETURN"))
     private void explorermap$afterClick(int slotId, int button, ContainerInput input, Player player,
                                         CallbackInfo ci) {
-        TableCosts.afterClick((AbstractContainerMenu) (Object) this);
+        AbstractContainerMenu menu = (AbstractContainerMenu) (Object) this;
+        HookGuard.run("AbstractContainerMenu.clicked (after)", () -> TableCosts.afterClick(menu));
     }
 }

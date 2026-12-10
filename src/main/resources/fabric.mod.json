@@ -13,16 +13,16 @@
   "mixins": ["explorermap.mixins.json"],
 
   "entrypoints": {
-    "main":    ["com.explorermap.ExplorerMapMod"],
-    "client":  ["com.explorermap.ExplorerMapClient"],
+    "main": ["com.explorermap.ExplorerMapMod"],
+    "client": ["com.explorermap.ExplorerMapClient"],
     "modmenu": ["com.explorermap.ExplorerMapModMenuIntegration"]
   },
 
   "depends": {
-    "fabricloader":  ">=0.19.5",
-    "fabric-api":    "*",
-    "minecraft":     "~26.3",
-    "java":          ">=25"
+    "fabricloader": ">=0.19.5",
+    "fabric-api": "*",
+    "minecraft": "~26.3",
+    "java": ">=25"
   },
 
   "suggests": {

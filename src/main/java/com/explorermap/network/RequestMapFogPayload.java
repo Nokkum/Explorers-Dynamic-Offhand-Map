@@ -1,5 +1,6 @@
 package com.explorermap.network;
 
+import com.explorermap.HookGuard;
 import com.explorermap.data.MapIdentity;
 import com.explorermap.registry.ExplorerMapRegistry;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -45,7 +46,7 @@ public record RequestMapFogPayload(List<MapIdentity> mapIds) implements CustomPa
     public static void register() {
         PayloadTypeRegistry.serverboundPlay().register(TYPE, CODEC);
         ServerPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) ->
-                handleOnServer(context.server(), context.player(), payload));
+                HookGuard.run("map fog request", () -> handleOnServer(context.server(), context.player(), payload)));
     }
 
     public static void forgetPlayer(UUID playerId) {
@@ -55,7 +56,8 @@ public record RequestMapFogPayload(List<MapIdentity> mapIds) implements CustomPa
     private static void handleOnServer(MinecraftServer server, ServerPlayer player, RequestMapFogPayload payload) {
         int now = server.getTickCount();
         Integer last = LAST_REQUEST_TICK.put(player.getUUID(), now);
-        if (last != null && now - last < MIN_INTERVAL_TICKS) return;
+        // (A count that went backwards is from an earlier server, not a request that came too soon.)
+        if (last != null && now >= last && now - last < MIN_INTERVAL_TICKS) return;
 
         for (MapIdentity mapId : payload.mapIds()) {
             // Reading a discovery makes the server keep an entry for the map, so only maps that exist get one.

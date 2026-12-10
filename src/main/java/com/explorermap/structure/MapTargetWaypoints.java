@@ -36,6 +36,15 @@ public final class MapTargetWaypoints {
 
     private MapTargetWaypoints() {}
 
+    /**
+     * Forgets which targets were handled. Called when a server stops: in singleplayer the game keeps running, and the
+     * next world has maps with the same ids but different targets, which would otherwise count as already done.
+     */
+    public static void reset() {
+        HANDLED.clear();
+        counter = 0;
+    }
+
     public static void tick(MinecraftServer server) {
         if (++counter < INTERVAL_TICKS) return;
         counter = 0;

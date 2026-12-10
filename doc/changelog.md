@@ -1,5 +1,19 @@
 <h1 align="center"> Changelog </h1>
 
+# v3.0.0
+- Added `HookGuard`: runs mod hooks safely, logging the first 3 failures per site (with stack trace) and silently skipping the rest; provides `run`, `call` (with fallback), `test` (false on failure), and `failed` for hot loops
+- `ExplorerMapClient`: `MapFog.tick()` now wrapped in `HookGuard.run("map fog requests", ...)`
+- `ServerEventHandler`: added `SERVER_STOPPED` listener calling `MapTargetWaypoints.reset()`; `BannerMapActions.tick` and `MapTargetWaypoints.tick` wrapped in `HookGuard.run`
+- `ExplorerMapApi.BiomeSampler`: biome color provider calls wrapped in try/catch; a failing/`null` provider result is skipped and logged via `HookGuard.failed`, falling through to the next provider
+- `ExplorerMapInteractions`: `BannerMapActions.toggle` wrapped in `HookGuard.run("banner use", ...)`
+- `AbstractContainerMenuMixin`: both `clicked` injections (before/after) wrapped in `HookGuard.test`/`HookGuard.run`
+- `MapItemMixin`: both `onCraftedPostProcess` injections wrapped in `HookGuard.run`
+- `MapRendererMixin`: `MapFog.textureFor` wrapped in `HookGuard.call(..., null)`
+- `RequestMapFogPayload`: packet handler wrapped in `HookGuard.run`; rate-limit check now also guards against a tick counter that went backwards (`now >= last`)
+- `MapTargetWaypoints`: new `reset()` clearing `HANDLED` and `counter`, so a new world's maps don't count as already handled
+- `StructureWaypointDetector`: `StructureTags.of(...)` wrapped in `HookGuard.call(..., StructureOverrides.NONE)`
+- `explorermap.mixins.json`: `compatibilityLevel` raised from `JAVA_21` to `JAVA_25`
+
 # v2.9.0
 - Added `MapFog`: client-side fog for vanilla-drawn maps (held, item frames, tooltips); swaps in the fogged texture when the option is on and the server has the mod
 - Added `FogRequestQueue<K>`: tracks known maps, queues missing ones once, retries after a delay, drains in batches; clock injected for testability

@@ -1,6 +1,7 @@
 package com.explorermap.structure;
 
 import com.explorermap.ExplorerMapMod;
+import com.explorermap.HookGuard;
 import com.explorermap.api.StructureVisibility;
 import com.explorermap.data.ExplorerMapSavedData;
 import com.explorermap.data.MapEntryData;
@@ -178,7 +179,7 @@ public final class StructureWaypointDetector {
             if (!start.isValid()) continue;
 
             StructureRef structure = structureRef(world, se.getKey());
-            StructureOverrides tags = StructureTags.of(world, se.getKey());
+            StructureOverrides tags = HookGuard.call("structure tags", () -> StructureTags.of(world, se.getKey()), StructureOverrides.NONE);
             StructureVisibility visibility = StructureIds.visibility(structure.namespace(), structure.path(), tags);
             if (visibility == StructureVisibility.HIDDEN) continue;
 

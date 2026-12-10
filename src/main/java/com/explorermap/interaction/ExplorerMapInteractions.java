@@ -1,6 +1,7 @@
 package com.explorermap.interaction;
 
 import com.explorermap.ExplorerMapMod;
+import com.explorermap.HookGuard;
 import com.explorermap.banner.BannerMapActions;
 import com.explorermap.data.MapIdentity;
 import com.explorermap.network.ExpansionFamilySync;
@@ -30,7 +31,7 @@ public final class ExplorerMapInteractions {
                 return InteractionResult.PASS;
             }
             if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                BannerMapActions.toggle(serverPlayer, held, hit.getBlockPos());
+                HookGuard.run("banner use", () -> BannerMapActions.toggle(serverPlayer, held, hit.getBlockPos()));
             }
             return InteractionResult.SUCCESS;
         });
