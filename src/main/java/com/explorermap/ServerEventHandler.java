@@ -13,6 +13,7 @@ import com.explorermap.network.SyncDiscoveryPayload;
 import com.explorermap.structure.MapTargetWaypoints;
 import com.explorermap.structure.StructureWaypointDetector;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
@@ -36,6 +37,7 @@ public final class ServerEventHandler {
     private ServerEventHandler() {}
 
     public static void register() {
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> MapTargetWaypoints.reset());
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.getPlayer();
 
@@ -52,8 +54,8 @@ public final class ServerEventHandler {
             RequestMapFogPayload.forgetPlayer(playerId);
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            BannerMapActions.tick(server);
-            MapTargetWaypoints.tick(server);
+            HookGuard.run("banner refresh", () -> BannerMapActions.tick(server));
+            HookGuard.run("map target markers", () -> MapTargetWaypoints.tick(server));
             if (++offHandCheckCounter >= OFFHAND_CHECK_INTERVAL_TICKS) {
                 offHandCheckCounter = 0;
                 checkOffHandChanges(server);

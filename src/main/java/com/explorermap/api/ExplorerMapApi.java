@@ -141,8 +141,15 @@ public final class ExplorerMapApi {
             Holder<Biome> biome = world.getBiome(samplePos);
             List<BiomeColorProvider> chain = chains.computeIfAbsent(biome.value(), kind -> chainFor(biome));
             for (BiomeColorProvider provider : chain) {
-                OptionalInt color = provider.color(world, samplePos, biome, vanillaColor);
-                if (color.isPresent()) return color.getAsInt();
+                OptionalInt color;
+                try {
+                    color = provider.color(world, samplePos, biome, vanillaColor);
+                } catch (RuntimeException e) {
+                    // The provider is another mod's code: if it fails, that biome keeps the colors it would have had.
+                    com.explorermap.HookGuard.failed("biome color provider", e);
+                    continue;
+                }
+                if (color != null && color.isPresent()) return color.getAsInt();
             }
             return vanillaColor;
         }

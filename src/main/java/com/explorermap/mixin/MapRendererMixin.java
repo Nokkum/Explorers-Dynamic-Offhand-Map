@@ -1,5 +1,6 @@
 package com.explorermap.mixin;
 
+import com.explorermap.HookGuard;
 import com.explorermap.hud.MapFog;
 import net.minecraft.client.renderer.MapRenderer;
 import net.minecraft.client.renderer.state.MapRenderState;
@@ -18,7 +19,7 @@ public abstract class MapRendererMixin {
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void explorermap$fog(MapId mapId, MapItemSavedData mapData, MapRenderState renderState, CallbackInfo ci) {
-        Identifier fogged = MapFog.textureFor(mapId, mapData);
+        Identifier fogged = HookGuard.call("MapRenderer.extractRenderState", () -> MapFog.textureFor(mapId, mapData), null);
         if (fogged != null) renderState.texture = fogged;
     }
 }
